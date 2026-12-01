@@ -1,0 +1,21 @@
+# Dependencias locales y herramientas
+node_modules/
+.npm/
+
+# Variables de entorno y secretos (nunca versionar)
+.env
+.env.*
+!.env.example
+
+# Despliegue y cache local
+.vercel/
+.cache/
+*.log
+npm-debug.log*
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

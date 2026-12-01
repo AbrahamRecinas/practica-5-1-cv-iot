@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CV Lab · Grúa RC IoT (Práctica 5.1)</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M16 46V18h14l18 10v18h-8V32l-10-6v20H16z' fill='%2338bdf8'/%3E%3Ccircle cx='44' cy='22' r='6' fill='%2334d399'/%3E%3C/svg%3E"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <header class="border-bottom border-secondary-subtle bg-dark sticky-top">
+      <div class="container-fluid px-3 px-lg-4 py-2">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div>
+            <h1 class="h5 mb-0 fw-semibold text-light">CV Lab · Grúa RC IoT</h1>
+            <p class="small text-secondary mb-0">
+              Práctica 5.1 · Visión por Computadora para IoT · Unidad #1 (<code>MOD-GRUA-12F</code>)
+            </p>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2" aria-label="Indicadores de estado del sistema">
+            <span id="badge-cam" class="badge status-pill bg-secondary">Cámara: Inactiva</span>
+            <span id="badge-ws" class="badge status-pill bg-secondary">WSS: Desconectado</span>
+            <span id="badge-api" class="badge status-pill bg-secondary">API AWS: Verificando</span>
+            <span id="badge-rds" class="badge status-pill bg-secondary">RDS: Sin verificar</span>
+            <span id="badge-controller-state" class="badge status-pill bg-secondary">Estado: DESARMADO (LOCAL)</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container-fluid px-3 px-lg-4 py-3">
+      <!-- Barra de accion rapida + Paro de emergencia accesible -->
+      <section class="card border-secondary-subtle mb-3" aria-label="Controles principales y paro de emergencia">
+        <div class="card-body py-2 px-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button id="btn-camera-toggle" type="button" class="btn btn-primary btn-sm fw-semibold">
+                Iniciar cámara
+              </button>
+              <button id="btn-calibrate" type="button" class="btn btn-outline-info btn-sm" disabled>
+                Calibrar neutral
+              </button>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Modo de control">
+                <button id="btn-mode-local" type="button" class="btn btn-outline-info active">Modo local</button>
+                <button id="btn-mode-arm" type="button" class="btn btn-outline-success" disabled>
+                  Armar / Habilitar envío
+                </button>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2 ms-md-2 w-100 w-md-auto">
+                <label for="select-gesture-mode" class="small text-secondary mb-0">Gestos:</label>
+                <select id="select-gesture-mode" class="form-select form-select-sm gesture-select" aria-label="Selector de modo de gestos">
+                  <option value="two_hands" selected>Modo 2 manos (predeterminado)</option>
+                  <option value="one_hand">Modo 1 mano</option>
+                </select>
+                <span id="badge-gesture-mode" class="badge bg-primary-subtle text-primary-emphasis">Modo 2 manos</span>
+              </div>
+            </div>
+
+            <button
+              id="btn-emergency-stop"
+              type="button"
+              class="btn btn-danger fw-bold px-4 py-2 stop-emergency-btn"
+              aria-label="Paro de emergencia inmediato código 12 Detener (atajo Espacio o Escape)"
+            >
+              DETENER (12) · Espacio / Esc
+            </button>
+          </div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top border-secondary-subtle small text-secondary">
+            <span id="calibration-info">Calibración: Sin calibrar (valores base)</span>
+            <span>Privacidad: procesamiento 100% local en navegador · No se graban ni suben imágenes o video.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="row g-3">
+        <!-- Columna izquierda: Camara + Telemetria 4 pasos -->
+        <div class="col-12 col-xl-7">
+          <section class="card border-secondary-subtle mb-3" aria-label="Visor de cámara y landmarks">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+              <span class="fw-semibold small">Cámara local y malla de 21 landmarks (MediaPipe v0.10.14)</span>
+              <span id="badge-vehicle-info" class="badge badge-wrap bg-dark border border-secondary">Unidad #1 · Modo LOCAL</span>
+            </div>
+            <div class="card-body p-2 p-md-3">
+              <div id="video-stage" class="video-stage mx-auto rounded overflow-hidden border border-secondary-subtle bg-black">
+                <video id="camera-video" class="camera-video mirrored" autoplay muted playsinline></video>
+                <canvas id="landmark-canvas" class="landmark-canvas"></canvas>
+                <div id="hud-overlay-text" class="hud-overlay">Cámara detenida</div>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-2 pt-2 border-top border-secondary-subtle small">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="check-mirror-view" checked />
+                  <label class="form-check-label" for="check-mirror-view">Vista espejo</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="check-swap-handedness" />
+                  <label class="form-check-label" for="check-swap-handedness">Invertir lateralidad (cámara pre-espejada)</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="check-diagonals" checked />
+                  <label class="form-check-label" for="check-diagonals">Diagonales (7 y 8)</label>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <label for="select-max-fps" class="text-secondary mb-0">Límite FPS:</label>
+                  <select id="select-max-fps" class="form-select form-select-sm w-auto">
+                    <option value="15">15 FPS</option>
+                    <option value="30" selected>30 FPS</option>
+                    <option value="60">60 FPS</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Telemetria obligatoria separada en 4 pasos -->
+          <section class="row g-2 mb-3" aria-label="Telemetría en 4 pasos">
+            <div class="col-12 col-md-6">
+              <div class="card h-100 border-secondary-subtle">
+                <div class="card-body p-3">
+                  <div class="text-uppercase small text-info fw-semibold mb-1">1. Gesto detectado</div>
+                  <div id="tel-gesture-label" class="fw-semibold text-light">Sin mano detectada</div>
+                  <div id="tel-gesture-heuristic" class="small text-secondary mt-1">Score heurístico (geométrico): 0%</div>
+                  <div id="tel-gesture-handedness" class="small text-secondary">Lateralidad MediaPipe: Sin detección</div>
+                  <div class="mt-2 pt-2 border-top border-secondary-subtle d-flex flex-column gap-1 font-monospace tiny-mono text-secondary">
+                    <span id="tel-metric-pinch">dist(4,8)/dist(0,9): --</span>
+                    <span id="tel-metric-index-angle">Ángulo 5→8: --</span>
+                    <span id="tel-metric-palm-vec">Vector 0→9: --</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="card h-100 border-secondary-subtle">
+                <div class="card-body p-3">
+                  <div class="text-uppercase small text-primary fw-semibold mb-1">2. Comando solicitado</div>
+                  <div id="tel-req-command" class="fw-semibold text-light">Sin comando solicitado</div>
+                  <div id="tel-req-meta" class="small text-secondary mt-1">--</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="card h-100 border-secondary-subtle">
+                <div class="card-body p-3">
+                  <div class="text-uppercase small text-warning fw-semibold mb-1">3. Aceptación HTTP</div>
+                  <div id="tel-http-status" class="fw-semibold text-body-secondary">Sin envío HTTP</div>
+                  <div id="tel-http-meta" class="small text-secondary mt-1">--</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="card h-100 border-secondary-subtle">
+                <div class="card-body p-3">
+                  <div class="text-uppercase small text-success fw-semibold mb-1">4. Último evento WSS recibido</div>
+                  <div id="tel-ws-event" class="fw-semibold text-light">Sin eventos WSS recibidos</div>
+                  <div id="tel-ws-meta" class="small text-secondary mt-1">--</div>
+                  <div id="tel-ws-disclaimer" class="small text-warning mt-1">
+                    Nota: Un evento WSS confirma difusión en servidor, NO movimiento físico del ESP8266.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Consola acotada con marca de hora -->
+          <section class="card border-secondary-subtle" aria-label="Consola de eventos">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+              <span class="small fw-semibold">Consola de eventos (máx. 80 entradas)</span>
+              <button id="btn-clear-console" type="button" class="btn btn-outline-secondary btn-sm py-0 px-2">Limpiar</button>
+            </div>
+            <div class="card-body p-2">
+              <ul id="console-list" class="list-unstyled mb-0 console-list font-monospace"></ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- Columna derecha: Autenticacion/WSS, Umbrales y Leyenda dinamica -->
+        <div class="col-12 col-xl-5">
+          <!-- Panel de Sesion y Canal WSS -->
+          <section class="card border-secondary-subtle mb-3" aria-label="Autenticación y conexión AWS">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+              <span class="small fw-semibold">Autenticación real y canal WSS</span>
+              <button id="btn-health-refresh" type="button" class="btn btn-outline-info btn-sm py-0 px-2">
+                Verificar API/RDS
+              </button>
+            </div>
+            <div class="card-body p-3">
+              <div class="mb-2">
+                <span id="session-user-badge" class="badge badge-wrap bg-secondary">Sin sesión autenticada (solo modo LOCAL)</span>
+              </div>
+
+              <form id="form-login" class="row g-2 mb-3">
+                <div class="col-12 col-sm-6">
+                  <label for="input-login-email" class="form-label small mb-1">Correo</label>
+                  <input
+                    id="input-login-email"
+                    type="email"
+                    class="form-control form-control-sm"
+                    placeholder="usuario@ejemplo.com"
+                    autocomplete="username"
+                    required
+                  />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <label for="input-login-password" class="form-label small mb-1">Contraseña</label>
+                  <input
+                    id="input-login-password"
+                    type="password"
+                    class="form-control form-control-sm"
+                    placeholder="••••••••"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                  <button id="btn-login" type="submit" class="btn btn-outline-primary btn-sm">Iniciar sesión</button>
+                  <button id="btn-logout" type="button" class="btn btn-outline-secondary btn-sm" disabled>Cerrar sesión</button>
+                </div>
+              </form>
+
+              <div class="row g-2 align-items-end border-top border-secondary-subtle pt-2">
+                <div class="col-4">
+                  <label for="input-vehicle-id" class="form-label small mb-1">ID Vehículo</label>
+                  <input id="input-vehicle-id" type="number" min="1" value="1" class="form-control form-control-sm" />
+                </div>
+                <div class="col-8">
+                  <label for="input-ws-path" class="form-label small mb-1">Ruta WSS (configurable)</label>
+                  <input
+                    id="input-ws-path"
+                    type="text"
+                    value="/ws/vehiculos/{id_vehiculo}"
+                    class="form-control form-control-sm font-monospace"
+                  />
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2 mt-2">
+                  <button id="btn-ws-connect" type="button" class="btn btn-outline-success btn-sm">Conectar WSS</button>
+                  <button id="btn-ws-disconnect" type="button" class="btn btn-outline-warning btn-sm">Desconectar WSS</button>
+                  <button id="btn-guest-session" type="button" class="btn btn-outline-info btn-sm" disabled>
+                    Reservar exhibición
+                  </button>
+                  <button id="btn-close-guest-session" type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                    Cerrar exhibición
+                  </button>
+                </div>
+                <div id="guest-session-status" class="col-12 small text-secondary mt-1">
+                  Sin sesión de invitado activa
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Panel de Temporizadores y Umbrales Ajustables -->
+          <section class="card border-secondary-subtle mb-3" aria-label="Temporizadores y umbrales">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+              <span class="small fw-semibold">Temporizadores de seguridad y umbrales</span>
+              <button id="btn-reset-thresholds" type="button" class="btn btn-outline-secondary btn-sm py-0 px-2">
+                Restaurar
+              </button>
+            </div>
+            <div class="card-body p-3">
+              <div class="row g-2 small">
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-confirm-ms" class="form-label mb-0">Confirmación estándar</label>
+                    <span id="label-confirm-ms" class="text-info">250 ms</span>
+                  </div>
+                  <input id="input-confirm-ms" type="range" min="100" max="800" step="25" value="250" class="form-range" />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-critical-ms" class="form-label mb-0">Hold crítico (11,13,14)</label>
+                    <span id="label-critical-ms" class="text-warning">550 ms</span>
+                  </div>
+                  <input id="input-critical-ms" type="range" min="300" max="1200" step="25" value="550" class="form-range" />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-loss-ms" class="form-label mb-0">Pérdida / Ambiguo → STOP</label>
+                    <span id="label-loss-ms" class="text-danger">200 ms</span>
+                  </div>
+                  <input id="input-loss-ms" type="range" min="100" max="600" step="25" value="200" class="form-range" />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-pinch-threshold" class="form-label mb-0">Umbral pinza (4–8/0–9)</label>
+                    <span id="label-pinch-threshold" class="text-info">0.42</span>
+                  </div>
+                  <input id="input-pinch-threshold" type="range" min="0.20" max="0.70" step="0.02" value="0.42" class="form-range" />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-deadzone-ratio" class="form-label mb-0">Zona muerta índice</label>
+                    <span id="label-deadzone-ratio" class="text-info">0.25</span>
+                  </div>
+                  <input id="input-deadzone-ratio" type="range" min="0.10" max="0.55" step="0.02" value="0.25" class="form-range" />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between">
+                    <label for="input-sector-hysteresis" class="form-label mb-0">Histéresis angular</label>
+                    <span id="label-sector-hysteresis" class="text-info">6°</span>
+                  </div>
+                  <input id="input-sector-hysteresis" type="range" min="0" max="15" step="1" value="6" class="form-range" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Leyenda dinamica de gestos <-> codigos reales -->
+          <section class="card border-secondary-subtle" aria-label="Leyenda dinámica de gestos">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+              <span id="legend-mode-label" class="small fw-semibold">Leyenda activa: Modo 2 manos</span>
+              <span class="badge bg-dark border border-secondary">MOD-GRUA-12F</span>
+            </div>
+            <div class="table-responsive legend-scroll">
+              <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-dark sticky-top">
+                  <tr>
+                    <th>Mano</th>
+                    <th>Gesto</th>
+                    <th>Cód.</th>
+                    <th>Comando real</th>
+                    <th>Hold</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="gesture-legend-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="border-top border-secondary-subtle bg-dark py-3 mt-4">
+      <div class="container-fluid px-3 px-lg-4 text-center small text-secondary">
+        Desarrollado por Abraham Falcon Recinas · Práctica 5.1 Visión por Computadora IoT · 2026
+      </div>
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
