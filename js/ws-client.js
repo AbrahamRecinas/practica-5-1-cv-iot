@@ -35,7 +35,7 @@ export function createWsClient({
   }
 
   function buildWsUrl({ vehicleId, token, customPath }) {
-    const rawPath = (customPath || pathTemplate || "/ws/vehiculos/{id_vehiculo}").trim();
+    const rawPath = (customPath || pathTemplate || "/ws/dispositivo/{id_vehiculo}").trim();
     const resolvedPath = rawPath.replace("{id_vehiculo}", String(vehicleId));
     const fullUrl = resolvedPath.startsWith("wss://")
       ? resolvedPath
@@ -46,7 +46,7 @@ export function createWsClient({
     }
 
     const url = new URL(fullUrl);
-    if (token && tokenQueryParam) {
+    if (token && tokenQueryParam && !url.searchParams.has(tokenQueryParam)) {
       url.searchParams.set(tokenQueryParam, token);
     }
     return url.toString();

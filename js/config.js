@@ -12,12 +12,12 @@ export const APP_CONFIG = Object.freeze({
   apiBaseUrl: "https://grua-abraham.duckdns.org",
   wsBaseUrl: "wss://grua-abraham.duckdns.org",
   // Ruta WSS configurable en la UI porque OpenAPI 3.1 no exporta rutas @app.websocket
-  wsPathTemplate: "/ws/vehiculos/{id_vehiculo}",
+  wsPathTemplate: "/ws/dispositivo/{id_vehiculo}",
   wsTokenQueryParam: "token",
 
   defaultVehicleId: 1,
   defaultVehicleModel: "MOD-GRUA-12F",
-  httpTimeoutMs: 8000,
+  httpTimeoutMs: 12000,
   healthPollMs: 15000,
   wsReconnectMaxAttempts: 5,
   wsReconnectBaseMs: 1000,

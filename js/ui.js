@@ -80,6 +80,7 @@ export function createUiManager({ maxConsoleEntries = 80 } = {}) {
     btnCloseGuestSession: $("btn-close-guest-session"),
     guestSessionStatus: $("guest-session-status"),
     inputWsPath: $("input-ws-path"),
+    inputWsToken: $("input-ws-token"),
     btnWsConnect: $("btn-ws-connect"),
     btnWsDisconnect: $("btn-ws-disconnect"),
     btnHealthRefresh: $("btn-health-refresh"),

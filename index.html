@@ -239,7 +239,17 @@
                   <input
                     id="input-ws-path"
                     type="text"
-                    value="/ws/vehiculos/{id_vehiculo}"
+                    value="/ws/dispositivo/{id_vehiculo}"
+                    class="form-control form-control-sm font-monospace"
+                  />
+                </div>
+                <div class="col-12">
+                  <label for="input-ws-token" class="form-label small mb-1">Token WSS (opcional; si vacío usa JWT)</label>
+                  <input
+                    id="input-ws-token"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="Pega tu token WSS de dispositivo aquí"
                     class="form-control form-control-sm font-monospace"
                   />
                 </div>

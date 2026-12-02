@@ -322,6 +322,16 @@ function initApp() {
     }
   }
 
+  function resolveWsToken(customPath) {
+    const manualToken = ui.elements.inputWsToken?.value?.trim() || "";
+    const jwtToken = apiClient.getAccessToken() || "";
+    const hasInlineToken = /[?&]token=/i.test(customPath || "");
+    return {
+      token: manualToken || jwtToken,
+      hasInlineToken,
+    };
+  }
+
   async function handleLogin(correo, password) {
     try {
       ui.appendLog("info", `Autenticando usuario ${correo}...`);
@@ -336,9 +346,10 @@ function initApp() {
       await loadAuthenticatedVehicleCatalog();
 
       const customPath = ui.elements.inputWsPath?.value?.trim() || APP_CONFIG.wsPathTemplate;
+      const { token } = resolveWsToken(customPath);
       wsClient.connect({
         vehicleId,
-        token: apiClient.getAccessToken(),
+        token,
         customPath,
       });
     } catch (err) {
@@ -546,12 +557,12 @@ function initApp() {
     });
 
     el.btnWsConnect?.addEventListener("click", () => {
-      const token = apiClient.getAccessToken();
-      if (!token) {
-        ui.appendLog("warn", "Inicia sesión primero para abrir WSS con JWT.");
+      const customPath = el.inputWsPath?.value?.trim() || APP_CONFIG.wsPathTemplate;
+      const { token, hasInlineToken } = resolveWsToken(customPath);
+      if (!token && !hasInlineToken) {
+        ui.appendLog("warn", "Inicia sesión o ingresa un Token WSS en el campo correspondiente.");
         return;
       }
-      const customPath = el.inputWsPath?.value?.trim() || APP_CONFIG.wsPathTemplate;
       wsClient.connect({ vehicleId, token, customPath });
     });
 

@@ -137,12 +137,12 @@ node --test tests/gesture-engine.test.mjs tests/command-controller.test.mjs
 
 ## 6. Prueba WSS en paralelo con Postman
 
-Como el esquema `/openapi.json` de FastAPI no incluye rutas `@app.websocket`, la ruta WSS es configurable en el campo **Ruta WSS** de la interfaz (por defecto `/ws/vehiculos/{id_vehiculo}`).
+Como el esquema `/openapi.json` de FastAPI no incluye rutas `@app.websocket`, la ruta WSS es configurable en el campo **Ruta WSS** de la interfaz (por defecto `/ws/dispositivo/{id_vehiculo}`), junto con el campo opcional **Token WSS**.
 
 1. **Inicia sesión en la app web** (o solicita un JWT mediante `POST https://grua-abraham.duckdns.org/api/auth/login` en Postman con `{ "correo": "...", "password": "..." }`).
 2. **Conecta Postman por WebSocket:**
    - Crea una pestaña **New → WebSocket** en Postman.
-   - Usa la URL `wss://grua-abraham.duckdns.org/ws/vehiculos/1?token=<TU_ACCESS_TOKEN>` (o la ruta WSS configurada en tu backend).
+   - Usa la URL `wss://grua-abraham.duckdns.org/ws/dispositivo/1?token=<TOKEN_WSS>` (o la ruta WSS configurada en tu backend).
    - Haz clic en **Connect**.
 3. **Conecta esta aplicación web:**
    - Inicia sesión en el panel **Autenticación real y canal WSS**, verifica que `API AWS`, `RDS` y `WSS` aparezcan en verde, inicia cámara y pulsa **Armar / Habilitar envío**.
