@@ -83,13 +83,17 @@ export function createCommandController(options = {}) {
     return catalogMap.size > 0 && catalogMap.has(STOP_CODE);
   }
 
+  function getMissingArmRequirements() {
+    const missing = [];
+    if (!channels.apiOnline) missing.push("API AWS");
+    if (!channels.wsOnline) missing.push("WSS");
+    if (!channels.authenticated) missing.push("Sesión");
+    if (!isCatalogReady()) missing.push("Catálogo");
+    return missing;
+  }
+
   function canArm() {
-    return (
-      channels.apiOnline &&
-      channels.wsOnline &&
-      channels.authenticated &&
-      isCatalogReady()
-    );
+    return getMissingArmRequirements().length === 0;
   }
 
   function isChannelAvailableForEmergencyStop() {
@@ -307,12 +311,8 @@ export function createCommandController(options = {}) {
    * Habilita modo ARMADO para envio real por REST. Falla si falta API AWS, WSS, sesion o catalogo.
    */
   function armar() {
-    if (!channels.apiOnline || !channels.wsOnline || !channels.authenticated || !isCatalogReady()) {
-      const missing = [];
-      if (!channels.apiOnline) missing.push("API AWS");
-      if (!channels.wsOnline) missing.push("WSS");
-      if (!channels.authenticated) missing.push("Sesión");
-      if (!isCatalogReady()) missing.push("Catálogo");
+    const missing = getMissingArmRequirements();
+    if (missing.length > 0) {
       const msg = `No se puede armar: falta ${missing.join(", ")}.`;
       emitEvent("arm_rejected", { missing, message: msg });
       return { ok: false, message: msg, missing };
@@ -725,6 +725,7 @@ export function createCommandController(options = {}) {
       userRole,
       catalogReady: isCatalogReady(),
       canArm: canArm(),
+      missingArmRequirements: getMissingArmRequirements(),
       lastDispatchedCode,
       lastDispatchedAtMs,
       lastRequestedCommand: lastRequestedCommand ? { ...lastRequestedCommand } : null,

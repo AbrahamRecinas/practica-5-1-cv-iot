@@ -345,13 +345,15 @@ function initApp() {
       ui.appendLog("success", `Sesión iniciada como ${currentUser.nombre} (${currentUser.rol}).`);
       await loadAuthenticatedVehicleCatalog();
 
-      const customPath = ui.elements.inputWsPath?.value?.trim() || APP_CONFIG.wsPathTemplate;
-      const { token } = resolveWsToken(customPath);
-      wsClient.connect({
-        vehicleId,
-        token,
-        customPath,
-      });
+      if (!wsClient.isConnected()) {
+        const customPath = ui.elements.inputWsPath?.value?.trim() || APP_CONFIG.wsPathTemplate;
+        const { token } = resolveWsToken(customPath);
+        wsClient.connect({
+          vehicleId,
+          token,
+          customPath,
+        });
+      }
     } catch (err) {
       ui.appendLog("error", `Fallo de login: ${err?.code ? `[${err.code}] ` : ""}${err?.message}`);
     }
@@ -538,6 +540,7 @@ function initApp() {
           guestSession: `Sesión exclusiva activa en unidad #${vehicleId}`,
         });
         ui.appendLog("success", `Sesión de invitado creada: ${JSON.stringify(res).slice(0, 120)}`);
+        await loadAuthenticatedVehicleCatalog();
       } catch (err) {
         ui.appendLog("error", `No se pudo iniciar sesión invitado: ${err?.code || err?.message}`);
       }

@@ -30,6 +30,7 @@ export function createUiManager({ maxConsoleEntries = 80 } = {}) {
     selectGestureMode: $("select-gesture-mode"),
     badgeGestureMode: $("badge-gesture-mode"),
     calibrationInfo: $("calibration-info"),
+    armRequirementsHint: $("arm-requirements-hint"),
 
     // Opciones de vision y umbrales
     checkMirrorView: $("check-mirror-view"),
@@ -161,6 +162,22 @@ export function createUiManager({ maxConsoleEntries = 80 } = {}) {
 
     if (elements.btnModeArm) {
       elements.btnModeArm.disabled = !ctrlState.canArm || ctrlState.state === "ARMADO" || ctrlState.state === "ENVIANDO";
+      const missing = ctrlState.missingArmRequirements || [];
+      elements.btnModeArm.title =
+        missing.length > 0 ? `Falta: ${missing.join(", ")}` : "Habilitar envío real por REST";
+    }
+    if (elements.armRequirementsHint) {
+      const missing = ctrlState.missingArmRequirements || [];
+      if (ctrlState.state === "ARMADO" || ctrlState.state === "ENVIANDO") {
+        elements.armRequirementsHint.textContent = "Sistema ARMADO (envío REST activo)";
+        elements.armRequirementsHint.className = "fw-semibold text-success";
+      } else if (missing.length > 0) {
+        elements.armRequirementsHint.textContent = `Para armar falta: ${missing.join(", ")}`;
+        elements.armRequirementsHint.className = "fw-semibold text-warning";
+      } else {
+        elements.armRequirementsHint.textContent = "Listo para armar";
+        elements.armRequirementsHint.className = "fw-semibold text-info";
+      }
     }
     if (elements.btnModeLocal) {
       elements.btnModeLocal.classList.toggle("active", ctrlState.controlMode === "LOCAL");
